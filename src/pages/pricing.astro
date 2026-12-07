@@ -6,7 +6,8 @@
  *   1. Walk-in sessions (2 cards)
  *   2. Monthly memberships (4 cards, contrast therapy highlighted)
  *
- * Every card links to /book. Wood/clay styling from design tokens.
+ * Walk-in cards link to /book; membership cards link to the dedicated
+ * membership enquiry landing page. Wood/clay styling from design tokens.
  * Inbound link to /services ("See what's included →") sits above the walk-in
  * cards so visitors understand what they're paying for.
  */
@@ -228,7 +229,7 @@ const tiers = [
               </ul>
               <div class="card__footer">
                 <CTAButton
-                  href="/book"
+                  href={`/membership?plan=${encodeURIComponent(t.name)}`}
                   variant={t.featured ? 'primary' : 'ghost'}
                   size="md"
                   class="card__cta"

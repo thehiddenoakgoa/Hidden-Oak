@@ -1,7 +1,7 @@
 /**
  * /api/contact — Cloudflare Pages Function
  *
- * Receives contact form submissions from the /location page and:
+ * Receives contact form submissions from the /location and /membership pages and:
  *   1. Creates/updates a contact in Brevo CRM
  *   2. Sends a notification email to thehiddenoak@gmail.com via Brevo SMTP
  *
@@ -32,6 +32,10 @@ interface ContactPayload {
   email?: string;
   phone?: string;
   message?: string;
+  formType?: 'contact' | 'membership';
+  membershipPlan?: string;
+  frequency?: string;
+  startDate?: string;
   website?: string; // honeypot
 }
 
@@ -61,7 +65,8 @@ export const onRequestPost: PagesFunction = async (context) => {
     return jsonResponse({ ok: false, error: 'Invalid JSON body.' }, 400);
   }
 
-  const { name, email, phone, message, website } = payload;
+  const { name, email, phone, message, formType, membershipPlan, frequency, startDate, website } = payload;
+  const isMembershipEnquiry = formType === 'membership';
 
   // Honeypot: if the hidden "website" field is filled, it's a bot.
   // Pretend success so bots don't retry.
@@ -115,7 +120,7 @@ export const onRequestPost: PagesFunction = async (context) => {
       LASTNAME: lastName,
       PHONE: phone || '',
       // Custom attribute for the source — helps segment in the CRM
-      SOURCE: 'Website Contact Form',
+      SOURCE: isMembershipEnquiry ? 'Website Membership Form' : 'Website Contact Form',
     },
     listIds: listIds.length > 0 ? listIds : undefined,
     updateEnabled: true, // update if the contact already exists
@@ -138,6 +143,13 @@ export const onRequestPost: PagesFunction = async (context) => {
   // ---- 2. Send notification email via Brevo SMTP ---------------------------
   // This email goes to the business inbox (thehiddenoak@gmail.com) so the
   // team is notified of every enquiry. Uses Brevo's transactional email API.
+  const membershipRows = isMembershipEnquiry
+    ? `
+            <tr><td style="color: #B5651D; font-weight: bold; vertical-align: top;">Membership:</td><td style="color: #F1E7D0;">${membershipPlan ? escapeHtml(membershipPlan) : 'Not selected'}</td></tr>
+            <tr><td style="color: #B5651D; font-weight: bold; vertical-align: top;">Frequency:</td><td style="color: #F1E7D0;">${frequency ? escapeHtml(frequency) : '—'}</td></tr>
+            <tr><td style="color: #B5651D; font-weight: bold; vertical-align: top;">Start:</td><td style="color: #F1E7D0;">${startDate ? escapeHtml(startDate) : '—'}</td></tr>`
+    : '';
+
   const emailBody = {
     sender: {
       name: 'Hidden Oak Website',
@@ -145,22 +157,23 @@ export const onRequestPost: PagesFunction = async (context) => {
     },
     to: [{ email: notifyEmail, name: 'Hidden Oak' }],
     replyTo: { email: email, name: name }, // reply directly to the enquirer
-    subject: `New enquiry from ${name} — Hidden Oak website`,
+    subject: `${isMembershipEnquiry ? 'New membership enquiry' : 'New enquiry'} from ${name} — Hidden Oak website`,
     htmlContent: `
       <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; background: #f4f4f4;">
         <div style="background: #2B1D14; padding: 24px; border-radius: 12px;">
-          <h1 style="color: #F1E7D0; margin: 0 0 20px; font-size: 20px;">New enquiry from the website</h1>
+          <h1 style="color: #F1E7D0; margin: 0 0 20px; font-size: 20px;">${isMembershipEnquiry ? 'New membership enquiry' : 'New enquiry from the website'}</h1>
           <table style="width: 100%; color: #c6bcad; font-size: 14px; line-height: 1.6;">
             <tr><td style="color: #B5651D; font-weight: bold; width: 80px; vertical-align: top;">Name:</td><td style="color: #F1E7D0;">${escapeHtml(name)}</td></tr>
             <tr><td style="color: #B5651D; font-weight: bold; vertical-align: top;">Email:</td><td style="color: #F1E7D0;"><a href="mailto:${escapeAttr(email)}" style="color: #F1E7D0;">${escapeHtml(email)}</a></td></tr>
             <tr><td style="color: #B5651D; font-weight: bold; vertical-align: top;">Phone:</td><td style="color: #F1E7D0;">${phone ? escapeHtml(phone) : '—'}</td></tr>
+            ${membershipRows}
           </table>
           <hr style="border: 0; border-top: 1px solid #53412C; margin: 20px 0;" />
           <p style="color: #B5651D; font-weight: bold; font-size: 13px; margin: 0 0 8px;">MESSAGE</p>
           <p style="color: #F1E7D0; font-size: 14px; line-height: 1.6; white-space: pre-wrap;">${escapeHtml(message)}</p>
         </div>
         <p style="color: #888; font-size: 12px; text-align: center; margin-top: 16px;">
-          Sent from the Hidden Oak contact form at hiddenoak.pages.dev
+          Sent from the Hidden Oak ${isMembershipEnquiry ? 'membership enquiry' : 'contact'} form at hiddenoak.pages.dev
         </p>
       </div>
     `,

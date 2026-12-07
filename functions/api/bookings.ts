@@ -103,7 +103,7 @@ export const onRequestPost: PagesFunction = async (context) => {
     return jsonResponse(
       {
         ok: false,
-        error: `This slot is full. Only ${capCheck.remaining} spot(s) left for ${slot}. Please choose another time.`,
+        error: `This booking window is full. Only ${capCheck.remaining} spot(s) left for ${slotLabel(slot)}. Please choose another date.`,
         remaining: capCheck.remaining,
         capacity: capCheck.capacity,
       },

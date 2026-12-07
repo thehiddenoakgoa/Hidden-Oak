@@ -48,13 +48,16 @@ export const SERVICES: Record<ServiceId, { label: string; price: string; duratio
   contrast_sound: { label: 'Contrast Therapy & Sound Healing', price: '₹1,500', duration: '~90 min' },
 };
 
-export const SLOTS = ['18:00', '19:30', '21:00', '22:30'] as const;
+// One shared booking window per day. Existing legacy bookings in the old
+// slots are counted toward this same window in availabilityForDate().
+export const SLOTS = ['18:00'] as const;
 export const GUESTS_MIN = 1;
 export const GUESTS_MAX = 6;
-export const DEFAULT_CAPACITY = 8; // guests per slot
+export const DEFAULT_CAPACITY = 25; // guests across the daily booking window
 
 export function slotLabel(slot: string): string {
-  // "18:00" -> "06:00 PM" — manual to avoid UTC→IST double conversion on Workers (UTC)
+  if (slot === '18:00') return '06:00 PM – 10:00 PM';
+  // Legacy slot values are formatted manually to avoid UTC→IST double conversion on Workers (UTC).
   const [hStr, mStr] = slot.split(':');
   let h = parseInt(hStr, 10);
   const m = parseInt(mStr, 10);
@@ -292,7 +295,10 @@ export async function availabilityForDate(env: Env, dateStr: string): Promise<Ar
   const blockStatuses: BookingStatus[] = ['pending', 'confirmed'];
   return SLOTS.map((slot) => {
     const taken = all
-      .filter((b) => b.date === dateStr && b.slot === slot && blockStatuses.includes(b.status))
+      .filter((b) => {
+        const sameWindow = SLOTS.length === 1 ? b.date === dateStr : b.date === dateStr && b.slot === slot;
+        return sameWindow && blockStatuses.includes(b.status);
+      })
       .reduce((sum, b) => sum + (b.guests || 1), 0);
     const remaining = Math.max(0, capacity - taken);
     return { slot, label: slotLabel(slot), taken, remaining, capacity, full: remaining <= 0 };

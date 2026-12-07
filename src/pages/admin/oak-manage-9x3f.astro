@@ -123,12 +123,12 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         {/* Calendar mini */}
         <div class="admin-cal" data-reveal id="admin-cal-wrap">
           <h3>Upcoming days at a glance</h3>
-          <p class="admin-muted">Spots per slot (taken / capacity). Click a date to filter.</p>
+          <p class="admin-muted">Spots in the booking window (taken / capacity). Click a date to filter.</p>
           <div class="admin-cal__grid" id="admin-cal"></div>
         </div>
 
         <p class="admin-footnote">
-          Hidden URL: <code>/admin/oak-manage-9x3f</code> · Not in navigation, <code>noindex</code>, excluded from sitemap. Rotate by renaming the file. Auth via <code>ADMIN_TOKEN</code> env (Bearer). Capacity via <code>SLOT_CAPACITY</code> (default 8). Emails via Brevo to <code id="notify-email-display">thehiddenoak.goa@gmail.com</code>.
+          Hidden URL: <code>/admin/oak-manage-9x3f</code> · Not in navigation, <code>noindex</code>, excluded from sitemap. Rotate by renaming the file. Auth via <code>ADMIN_TOKEN</code> env (Bearer). Capacity via <code>SLOT_CAPACITY</code> (default 25). Emails via Brevo to <code id="notify-email-display">thehiddenoak.goa@gmail.com</code>.
         </p>
       </div>
     </div>
@@ -171,7 +171,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     let allBookings = [];
     let filtered = [];
     let stats = null;
-    let capacity = 8;
+    let capacity = 25;
     let page = 1;
     const PAGE_SIZE = 20;
     let debounceTimer = null;
@@ -239,7 +239,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       if (initialData) {
         allBookings = initialData.bookings || [];
         stats = initialData.stats || null;
-        capacity = initialData.capacity || 8;
+        capacity = initialData.capacity || 25;
         renderStats();
         applyFilters();
         renderCal();
@@ -319,7 +319,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         }
         allBookings = data.bookings || [];
         stats = data.stats || null;
-        capacity = data.capacity || 8;
+        capacity = data.capacity || 25;
         // update notify display if env provided? keep default
         renderStats();
         applyFilters();

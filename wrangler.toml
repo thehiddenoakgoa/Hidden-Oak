@@ -20,7 +20,7 @@ compatibility_flags = ["nodejs_compat"]
 [vars]
 CONTACT_EMAIL = "thehiddenoak.goa@gmail.com"
 BOOKING_EMAIL = "thehiddenoak.goa@gmail.com"
-SLOT_CAPACITY = "8"
+SLOT_CAPACITY = "25"
 
 # ---- Optional persistence -----------------------------------------------
 # D1 database for bookings — created 2026-08-21, APAC

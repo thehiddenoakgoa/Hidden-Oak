@@ -74,7 +74,7 @@ const services = [
     <!-- 2. Date & Slot -->
     <fieldset class="bf__section bf__section--datetime" data-reveal>
       <legend class="bf__legend"><span class="eyebrow">Step 2</span><h2>Pick date & time</h2></legend>
-      <p class="bf__hint">Open daily 6 PM – midnight · 90-min slots · Cash on arrival</p>
+      <p class="bf__hint">Open daily 6 PM – 10 PM · One booking window · Cash on arrival</p>
 
       <div class="bf-datetime">
         <!-- Calendar -->
@@ -88,13 +88,13 @@ const services = [
             <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
           </div>
           <div class="bf-calendar__grid" id="cal-grid" role="grid"></div>
-          <p class="bf-calendar__note">IST (Asia/Kolkata) · Select a date to see time slots</p>
+          <p class="bf-calendar__note">IST (Asia/Kolkata) · Select a date to see the booking window</p>
         </div>
 
         <!-- Slots -->
         <div class="bf-slots-wrap" id="bf-slots-wrap">
-          <p class="bf-slots__label">Available times <span id="bf-slots-date">— pick a date —</span></p>
-          <div class="bf-slots" id="bf-slots" role="radiogroup" aria-label="Time slots">
+          <p class="bf-slots__label">Available window <span id="bf-slots-date">— pick a date —</span></p>
+          <div class="bf-slots" id="bf-slots" role="radiogroup" aria-label="Booking window">
             <!-- injected by JS -->
             <p class="bf-slots__empty">Choose a date first.</p>
           </div>
@@ -118,7 +118,7 @@ const services = [
           <option value="6">6 guests</option>
         </select>
       </label>
-      <p class="bf__hint">Capacity per slot is limited. We’ll hold spots for your group and confirm by email.</p>
+      <p class="bf__hint">Capacity for the booking window is limited to 25 people. We’ll hold spots for your group and confirm by email.</p>
     </fieldset>
 
     <!-- 4. Details -->
@@ -200,13 +200,6 @@ const services = [
     let view = new Date(todayISTStr + 'T12:00:00');
     let selectedDate = null;
     let selectedSlot = null;
-
-    const SLOT_META = [
-      { v: '18:00', label: '06:00 PM' },
-      { v: '19:30', label: '07:30 PM' },
-      { v: '21:00', label: '09:00 PM' },
-      { v: '22:30', label: '10:30 PM' },
-    ];
 
     function fmtMonth(d) {
       return d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
@@ -520,7 +513,7 @@ const services = [
   .bf-slots__label { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--forest-deep); margin-bottom: var(--space-3); }
   .bf-slots__label span { font-weight: var(--weight-regular); color: var(--color-ink-muted); font-family: var(--font-mono); font-size: var(--text-xs); }
   .bf-slots { display:flex; flex-direction:column; gap: var(--space-2); }
-  .bf-slots__grid { display:grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+  .bf-slots__grid { display:grid; grid-template-columns: 1fr; gap: var(--space-2); }
   .bf-slots__empty, .bf-slots__loading { font-size: var(--text-sm); color: var(--color-ink-subtle); padding: var(--space-3); text-align:center; background: var(--color-bg-muted); border-radius: var(--radius-md); }
   .bf-spinner { display:inline-block; width:16px; height:16px; border:2px solid var(--color-border); border-top-color: var(--clay-terracotta); border-radius:50%; animation: bf-spin 0.7s linear infinite; vertical-align: middle; margin-right: 8px; }
   @keyframes bf-spin { to { transform: rotate(360deg); } }

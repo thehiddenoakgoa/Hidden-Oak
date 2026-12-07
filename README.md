@@ -52,6 +52,7 @@ hidden-oak/
 | `/the-banya` | About — the history and cultural story of the Russian banya |
 | `/services` | Practical breakdown — sauna, ice bath, shower, session comparison, FAQ |
 | `/pricing` | Walk-in prices + membership tiers |
+| `/membership` | Membership landing page + enquiry form (email notification) |
 | `/gallery` | Masonry grid with category filter + accessible lightbox |
 | `/book` | Cal.com inline booking embed |
 | `/location` | Map, address, hours, directions, contact form (→ Brevo) |
@@ -116,6 +117,7 @@ Set these in the Cloudflare dashboard: **Pages project → Settings → Environm
 | `BREVO_API_KEY` | ✅ (for form) | Brevo API key (`xkeysib...`). **Must be encrypted (secret).** |
 | `BREVO_LIST_ID` | Optional | Numeric Brevo contact list ID (to segment website enquiries) |
 | `CONTACT_EMAIL` | Optional | Notification recipient (defaults to `thehiddenoak@gmail.com`) |
+| `SLOT_CAPACITY` | Optional | Daily booking-window capacity (defaults to 25) |
 
 **For secrets**, use the encrypted option:
 - Dashboard → Settings → Environment variables → Add → **Encrypt**
@@ -127,10 +129,10 @@ The `wrangler.toml` file already declares `CONTACT_EMAIL` as a non-secret `[var]
 
 ### Brevo setup (for the contact form)
 
-The contact form on `/location` posts to `/api/contact`, a Cloudflare Pages Function (`functions/api/contact.ts`) that:
+The contact forms on `/location` and `/membership` post to `/api/contact`, a Cloudflare Pages Function (`functions/api/contact.ts`) that:
 
 1. Creates/updates a contact in Brevo CRM
-2. Sends a notification email to `thehiddenoak@gmail.com`
+2. Sends a notification email to `thehiddenoak@gmail.com` (with membership details for `/membership` enquiries)
 
 To activate:
 
@@ -155,10 +157,11 @@ After deploying, attach a custom domain:
 After the first deploy, check:
 
 - [ ] `https://hidden-oak.pages.dev` loads the homepage
-- [ ] All 7 routes return 200 (Home, The Banya, Services, Pricing, Gallery, Book, Location)
+- [ ] All 8 public routes return 200 (Home, The Banya, Services, Pricing, Membership, Gallery, Book, Location)
 - [ ] `/sitemap-index.xml` loads
 - [ ] `/robots.txt` loads
 - [ ] The Cal.com embed loads on `/book` (requires a valid Cal.com event URL)
+- [ ] The `/book` page shows one 6 PM–10 PM booking window with 25-person capacity
 - [ ] The contact form on `/location` submits successfully (requires Brevo env vars)
 - [ ] Google Maps embed loads on `/location`
 
