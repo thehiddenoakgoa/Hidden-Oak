@@ -36,6 +36,8 @@ interface ContactPayload {
   membershipPlan?: string;
   frequency?: string;
   startDate?: string;
+  membershipDates?: string[];
+  membershipMonth?: string;
   website?: string; // honeypot
 }
 
@@ -65,8 +67,11 @@ export const onRequestPost: PagesFunction = async (context) => {
     return jsonResponse({ ok: false, error: 'Invalid JSON body.' }, 400);
   }
 
-  const { name, email, phone, message, formType, membershipPlan, frequency, startDate, website } = payload;
+  const { name, email, phone, message, formType, membershipPlan, frequency, startDate, membershipDates, membershipMonth, website } = payload;
   const isMembershipEnquiry = formType === 'membership';
+  const selectedMembershipDates = Array.isArray(membershipDates)
+    ? membershipDates.filter((date): date is string => typeof date === 'string').slice(0, 8)
+    : [];
 
   // Honeypot: if the hidden "website" field is filled, it's a bot.
   // Pretend success so bots don't retry.
@@ -147,7 +152,9 @@ export const onRequestPost: PagesFunction = async (context) => {
     ? `
             <tr><td style="color: #B5651D; font-weight: bold; vertical-align: top;">Membership:</td><td style="color: #F1E7D0;">${membershipPlan ? escapeHtml(membershipPlan) : 'Not selected'}</td></tr>
             <tr><td style="color: #B5651D; font-weight: bold; vertical-align: top;">Frequency:</td><td style="color: #F1E7D0;">${frequency ? escapeHtml(frequency) : '—'}</td></tr>
-            <tr><td style="color: #B5651D; font-weight: bold; vertical-align: top;">Start:</td><td style="color: #F1E7D0;">${startDate ? escapeHtml(startDate) : '—'}</td></tr>`
+            <tr><td style="color: #B5651D; font-weight: bold; vertical-align: top;">Start:</td><td style="color: #F1E7D0;">${startDate ? escapeHtml(startDate) : '—'}</td></tr>
+            <tr><td style="color: #B5651D; font-weight: bold; vertical-align: top;">Visit days:</td><td style="color: #F1E7D0;">${selectedMembershipDates.length ? selectedMembershipDates.map(escapeHtml).join(', ') : '—'}</td></tr>
+            <tr><td style="color: #B5651D; font-weight: bold; vertical-align: top;">Membership month:</td><td style="color: #F1E7D0;">${membershipMonth ? escapeHtml(membershipMonth) : '—'}</td></tr>`
     : '';
 
   const emailBody = {

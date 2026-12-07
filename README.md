@@ -132,7 +132,7 @@ The `wrangler.toml` file already declares `CONTACT_EMAIL` as a non-secret `[var]
 The contact forms on `/location` and `/membership` post to `/api/contact`, a Cloudflare Pages Function (`functions/api/contact.ts`) that:
 
 1. Creates/updates a contact in Brevo CRM
-2. Sends a notification email to `thehiddenoak@gmail.com` (with membership details for `/membership` enquiries)
+2. Sends a notification email to `thehiddenoak@gmail.com` (including selected visit days or the Premium membership month for `/membership` enquiries)
 
 To activate:
 
