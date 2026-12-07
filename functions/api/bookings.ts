@@ -18,6 +18,8 @@ import {
   isPastDateIST,
   isValidSlot,
   isValidService,
+  isPrivateBookingService,
+  privateGuestCount,
   createBooking,
   listBookings,
   isSlotAvailable,
@@ -85,17 +87,18 @@ export const onRequestPost: PagesFunction = async (context) => {
   if (!slot || !isValidSlot(slot)) {
     return jsonResponse({ ok: false, error: 'Please select a time slot.' }, 422);
   }
-  const serviceSlots = service === 'private_booking' ? ['16:00'] : ['18:00'];
+  const serviceSlots = isPrivateBookingService(service) ? ['16:00'] : ['18:00'];
   if (!serviceSlots.includes(slot)) {
-    return jsonResponse({ ok: false, error: service === 'private_booking' ? 'Private bookings are available from 4:00 PM to 6:00 PM.' : 'Regular sessions are available from 6:00 PM to 10:00 PM.' }, 422);
+    return jsonResponse({ ok: false, error: isPrivateBookingService(service) ? 'Private bookings are available from 4:00 PM to 6:00 PM.' : 'Regular sessions are available from 6:00 PM to 10:00 PM.' }, 422);
   }
   const guestsNum = guests == null || guests === '' ? 1 : Number(guests);
-  const maxGuests = service === 'private_booking' ? 2 : GUESTS_MAX;
+  const privateGuests = privateGuestCount(service);
+  const maxGuests = privateGuests || GUESTS_MAX;
   if (!Number.isInteger(guestsNum) || guestsNum < GUESTS_MIN || guestsNum > maxGuests) {
     return jsonResponse({ ok: false, error: `Guests must be between ${GUESTS_MIN} and ${maxGuests}.` }, 422);
   }
-  if (service === 'private_booking' && guestsNum !== 2) {
-    return jsonResponse({ ok: false, error: 'Private bookings are for exactly 2 guests.' }, 422);
+  if (privateGuests && guestsNum !== privateGuests) {
+    return jsonResponse({ ok: false, error: `This private booking option is for exactly ${privateGuests} guests.` }, 422);
   }
   if (phone && typeof phone === 'string' && phone.trim().length > 0) {
     // loose phone validation

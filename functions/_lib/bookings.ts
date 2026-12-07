@@ -9,7 +9,13 @@
  * All helpers are synchronous in shape but async where storage is involved.
  */
 
-export type ServiceId = 'without_ice' | 'contrast_sound' | 'private_booking';
+export type ServiceId =
+  | 'without_ice'
+  | 'contrast_sound'
+  | 'private_booking'
+  | 'private_booking_2'
+  | 'private_booking_10'
+  | 'private_booking_15';
 export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no-show';
 
 export interface Booking {
@@ -46,7 +52,10 @@ export interface CreateBookingInput {
 export const SERVICES: Record<ServiceId, { label: string; price: string; duration: string }> = {
   without_ice: { label: 'Without Ice Bath', price: '₹1,000', duration: '~75 min' },
   contrast_sound: { label: 'Contrast Therapy & Sound Healing', price: '₹1,500', duration: '~90 min' },
-  private_booking: { label: 'Private Booking', price: '₹5,000', duration: '2 hours · 2 people' },
+  private_booking: { label: 'Private Booking — 2 People', price: '₹5,000', duration: '2 hours · 2 people' },
+  private_booking_2: { label: 'Private Booking — 2 People', price: '₹5,000', duration: '2 hours · 2 people' },
+  private_booking_10: { label: 'Private Booking — 10 People', price: '₹20,000', duration: '2 hours · 10 people · ₹2,000/person' },
+  private_booking_15: { label: 'Private Booking — 15 People', price: '₹30,000', duration: '2 hours · 15 people · ₹2,000/person' },
 };
 
 // Regular sessions share the evening window. Private bookings have their own
@@ -58,10 +67,24 @@ const LEGACY_PUBLIC_SLOTS = ['19:30', '21:00', '22:30'] as const;
 export const GUESTS_MIN = 1;
 export const GUESTS_MAX = 6;
 export const DEFAULT_CAPACITY = 25; // guests across the daily booking window
-export const PRIVATE_CAPACITY = 2;
+export const PRIVATE_CAPACITY = 15; // one exclusive private booking can host up to 15 people
+
+export function isPrivateBookingService(service?: string): boolean {
+  return service === 'private_booking'
+    || service === 'private_booking_2'
+    || service === 'private_booking_10'
+    || service === 'private_booking_15';
+}
+
+export function privateGuestCount(service?: string): number | null {
+  if (service === 'private_booking' || service === 'private_booking_2') return 2;
+  if (service === 'private_booking_10') return 10;
+  if (service === 'private_booking_15') return 15;
+  return null;
+}
 
 export function slotsForService(service?: ServiceId): readonly string[] {
-  if (service === 'private_booking') return [PRIVATE_SLOT];
+  if (isPrivateBookingService(service)) return [PRIVATE_SLOT];
   if (service) return [PUBLIC_SLOT];
   return SLOTS;
 }
@@ -93,7 +116,9 @@ export function isValidSlot(slot: string): boolean {
 }
 
 export function isValidService(s: string): s is ServiceId {
-  return s === 'without_ice' || s === 'contrast_sound' || s === 'private_booking';
+  return s === 'without_ice'
+    || s === 'contrast_sound'
+    || isPrivateBookingService(s);
 }
 
 export function isValidStatus(s: string): s is BookingStatus {
@@ -306,16 +331,20 @@ export async function availabilityForDate(env: Env, dateStr: string, service?: S
   const slots = slotsForService(service);
   // only count pending/confirmed (cancelled/no-show shouldn't block)
   const blockStatuses: BookingStatus[] = ['pending', 'confirmed'];
+  const privateBookingTaken = all.some((b) =>
+    b.date === dateStr && isPrivateBookingService(b.service) && blockStatuses.includes(b.status)
+  );
   return slots.map((slot) => {
     const capacity = capacityForSlot(env, slot);
-    const taken = all
-      .filter((b) => {
-        const sameWindow = slot === PUBLIC_SLOT
-          ? b.date === dateStr && (b.slot === PUBLIC_SLOT || LEGACY_PUBLIC_SLOTS.includes(b.slot as typeof LEGACY_PUBLIC_SLOTS[number]))
-          : b.date === dateStr && b.slot === slot;
-        return sameWindow && blockStatuses.includes(b.status);
-      })
-      .reduce((sum, b) => sum + (b.guests || 1), 0);
+    const taken = slot === PRIVATE_SLOT && privateBookingTaken
+      ? capacity
+      : all
+          .filter((b) => {
+            const sameWindow = b.date === dateStr
+              && (b.slot === PUBLIC_SLOT || LEGACY_PUBLIC_SLOTS.includes(b.slot as typeof LEGACY_PUBLIC_SLOTS[number]));
+            return sameWindow && blockStatuses.includes(b.status);
+          })
+          .reduce((sum, b) => sum + (b.guests || 1), 0);
     const remaining = Math.max(0, capacity - taken);
     return { slot, label: slotLabel(slot), taken, remaining, capacity, full: remaining <= 0 };
   });

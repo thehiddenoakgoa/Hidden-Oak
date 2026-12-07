@@ -32,14 +32,34 @@ const services = [
     featured: true,
   },
   {
-    id: 'private_booking' as const,
-    name: 'Private Booking',
+    id: 'private_booking_2' as const,
+    name: 'Private Booking · 2 people',
     price: '₹5,000',
     unit: 'booking for 2',
     duration: '2 hours · 2 people',
     icon: 'branch',
     note: 'Reserve a private banya window for two people.',
     features: ['Private use of the space', '4:00 PM – 6:00 PM window', 'Reserved for two people'],
+  },
+  {
+    id: 'private_booking_10' as const,
+    name: 'Private Booking · 10 people',
+    price: '₹20,000',
+    unit: 'booking · ₹2,000/person',
+    duration: '2 hours · 10 people',
+    icon: 'branch',
+    note: 'A private banya window for a group of ten.',
+    features: ['Private use of the space', '4:00 PM – 6:00 PM window', '₹2,000 per person'],
+  },
+  {
+    id: 'private_booking_15' as const,
+    name: 'Private Booking · 15 people',
+    price: '₹30,000',
+    unit: 'booking · ₹2,000/person',
+    duration: '2 hours · 15 people',
+    icon: 'branch',
+    note: 'A private banya window for a group of fifteen.',
+    features: ['Private use of the space', '4:00 PM – 6:00 PM window', '₹2,000 per person'],
   },
 ];
 ---
@@ -128,6 +148,8 @@ const services = [
           <option value="4">4 guests</option>
           <option value="5">5 guests</option>
           <option value="6">6 guests</option>
+          <option value="10" hidden disabled>10 guests</option>
+          <option value="15" hidden disabled>15 guests</option>
         </select>
       </label>
       <p class="bf__hint" id="bf-capacity-hint">Regular booking capacity is 25 people. Private bookings are reserved for two people.</p>
@@ -207,8 +229,8 @@ const services = [
     const guestsSel = document.getElementById('bf-guests');
     const windowHint = document.getElementById('bf-window-hint');
     const capacityHint = document.getElementById('bf-capacity-hint');
-    const serviceInputs = Array.from(form.querySelectorAll('input[name="service"]'));
     if (!form || !calGrid || !calTitle || !dateInput || !slotInput || !slotsWrap || !slotsDate) return;
+    const serviceInputs = Array.from(form.querySelectorAll('input[name="service"]'));
 
     // IST helpers
     const todayISTStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
@@ -221,25 +243,33 @@ const services = [
     }
 
     function updateServiceUI() {
-      const isPrivate = selectedService() === 'private_booking';
+      const privateGuestCount = {
+        private_booking: 2,
+        private_booking_2: 2,
+        private_booking_10: 10,
+        private_booking_15: 15,
+      }[selectedService()];
+      const isPrivate = privateGuestCount !== undefined;
       if (windowHint) {
         windowHint.textContent = isPrivate
-          ? 'Private booking: 4 PM – 6 PM · 2 people · Cash on arrival'
+          ? `Private booking: 4 PM – 6 PM · reserved for ${privateGuestCount} people · Cash on arrival`
           : 'Regular sessions: 6 PM – 10 PM · Cash on arrival';
       }
       if (capacityHint) {
         capacityHint.textContent = isPrivate
-          ? 'Private bookings are reserved for two people.'
+          ? `Private bookings are reserved for ${privateGuestCount} people.`
           : 'Regular booking capacity is 25 people. We’ll hold spots for your group and confirm by email.';
       }
       if (guestsSel) {
         Array.from(guestsSel.options).forEach((option) => {
-          const privateOnly = isPrivate && option.value !== '2';
-          option.hidden = privateOnly;
-          option.disabled = privateOnly;
+          const unavailable = isPrivate
+            ? option.value !== String(privateGuestCount)
+            : Number(option.value) > 6;
+          option.hidden = unavailable;
+          option.disabled = unavailable;
         });
-        if (isPrivate) guestsSel.value = '2';
-        else if (guestsSel.value === '2' && guestsSel.options[0]) guestsSel.value = '1';
+        if (isPrivate) guestsSel.value = String(privateGuestCount);
+        else if (Number(guestsSel.value) > 6 && guestsSel.options[0]) guestsSel.value = '1';
       }
       selectedSlot = null;
       if (slotInput) slotInput.value = '';

@@ -117,7 +117,7 @@ Set these in the Cloudflare dashboard: **Pages project → Settings → Environm
 | `BREVO_API_KEY` | ✅ (for form) | Brevo API key (`xkeysib...`). **Must be encrypted (secret).** |
 | `BREVO_LIST_ID` | Optional | Numeric Brevo contact list ID (to segment website enquiries) |
 | `CONTACT_EMAIL` | Optional | Notification recipient (defaults to `thehiddenoak@gmail.com`) |
-| `SLOT_CAPACITY` | Optional | Daily booking-window capacity (defaults to 25) |
+| `SLOT_CAPACITY` | Optional | Regular evening-window capacity (defaults to 25); private bookings support one group of up to 15 |
 
 **For secrets**, use the encrypted option:
 - Dashboard → Settings → Environment variables → Add → **Encrypt**
@@ -161,7 +161,7 @@ After the first deploy, check:
 - [ ] `/sitemap-index.xml` loads
 - [ ] `/robots.txt` loads
 - [ ] The Cal.com embed loads on `/book` (requires a valid Cal.com event URL)
-- [ ] The `/book` page shows regular 6 PM–10 PM availability and private 4 PM–6 PM bookings for two
+- [ ] The `/book` page shows regular 6 PM–10 PM availability and private 4 PM–6 PM packages for 2, 10, or 15 people
 - [ ] The contact form on `/location` submits successfully (requires Brevo env vars)
 - [ ] Google Maps embed loads on `/location`
 
