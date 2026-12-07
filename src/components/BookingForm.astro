@@ -14,6 +14,7 @@ const services = [
     id: 'without_ice' as const,
     name: 'Without Ice Bath',
     price: '₹1,000',
+    unit: 'session',
     duration: '~75 min · 3 hours access',
     icon: 'flame',
     note: 'Full banya cycle without the plunge.',
@@ -23,11 +24,22 @@ const services = [
     id: 'contrast_sound' as const,
     name: 'Contrast Therapy & Sound Healing',
     price: '₹1,500',
+    unit: 'session',
     duration: '~90 min · 3 hours access',
     icon: 'snowflake',
     note: 'Heat, cold & sound together.',
     features: ['Everything in base', 'Cold plunge between rounds', 'Sound healing'],
     featured: true,
+  },
+  {
+    id: 'private_booking' as const,
+    name: 'Private Booking',
+    price: '₹5,000',
+    unit: 'booking for 2',
+    duration: '2 hours · 2 people',
+    icon: 'branch',
+    note: 'Reserve a private banya window for two people.',
+    features: ['Private use of the space', '4:00 PM – 6:00 PM window', 'Reserved for two people'],
   },
 ];
 ---
@@ -51,7 +63,7 @@ const services = [
     <!-- 1. Service -->
     <fieldset class="bf__section bf__section--service" data-reveal>
       <legend class="bf__legend"><span class="eyebrow">Step 1</span><h2>Choose your session</h2></legend>
-      <p class="bf__hint">Both include sauna, steam & rest. Difference is the ice bath.</p>
+      <p class="bf__hint">Choose a regular session, or reserve a private banya window for two people.</p>
       <div class="bf-services">
         {services.map((s) => (
           <label class:list={['bf-service', { 'bf-service--featured': s.featured }]}>
@@ -59,7 +71,7 @@ const services = [
             {s.featured && <span class="bf-service__badge">Most popular</span>}
             <span class:list={['deco-icon', 'deco-icon--md', `deco-icon--${s.icon}`]} aria-hidden="true"></span>
             <span class="bf-service__name">{s.name}</span>
-            <span class="bf-service__price">{s.price}<span> / session</span></span>
+            <span class="bf-service__price">{s.price}<span> / {s.unit}</span></span>
             <span class="bf-service__duration">{s.duration}</span>
             <ul class="bf-service__features">
               {s.features.map((f) => <li>{f}</li>)}
@@ -74,7 +86,7 @@ const services = [
     <!-- 2. Date & Slot -->
     <fieldset class="bf__section bf__section--datetime" data-reveal>
       <legend class="bf__legend"><span class="eyebrow">Step 2</span><h2>Pick date & time</h2></legend>
-      <p class="bf__hint">Open daily 6 PM – 10 PM · One booking window · Cash on arrival</p>
+      <p class="bf__hint" id="bf-window-hint">Regular sessions: 6 PM – 10 PM · Private bookings: 4 PM – 6 PM · Cash on arrival</p>
 
       <div class="bf-datetime">
         <!-- Calendar -->
@@ -118,7 +130,7 @@ const services = [
           <option value="6">6 guests</option>
         </select>
       </label>
-      <p class="bf__hint">Capacity for the booking window is limited to 25 people. We’ll hold spots for your group and confirm by email.</p>
+      <p class="bf__hint" id="bf-capacity-hint">Regular booking capacity is 25 people. Private bookings are reserved for two people.</p>
     </fieldset>
 
     <!-- 4. Details -->
@@ -193,6 +205,9 @@ const services = [
     const calPrev = document.getElementById('cal-prev');
     const calNext = document.getElementById('cal-next');
     const guestsSel = document.getElementById('bf-guests');
+    const windowHint = document.getElementById('bf-window-hint');
+    const capacityHint = document.getElementById('bf-capacity-hint');
+    const serviceInputs = Array.from(form.querySelectorAll('input[name="service"]'));
     if (!form || !calGrid || !calTitle || !dateInput || !slotInput || !slotsWrap || !slotsDate) return;
 
     // IST helpers
@@ -200,6 +215,36 @@ const services = [
     let view = new Date(todayISTStr + 'T12:00:00');
     let selectedDate = null;
     let selectedSlot = null;
+
+    function selectedService() {
+      return String(form.querySelector('input[name="service"]:checked')?.value || '');
+    }
+
+    function updateServiceUI() {
+      const isPrivate = selectedService() === 'private_booking';
+      if (windowHint) {
+        windowHint.textContent = isPrivate
+          ? 'Private booking: 4 PM – 6 PM · 2 people · Cash on arrival'
+          : 'Regular sessions: 6 PM – 10 PM · Cash on arrival';
+      }
+      if (capacityHint) {
+        capacityHint.textContent = isPrivate
+          ? 'Private bookings are reserved for two people.'
+          : 'Regular booking capacity is 25 people. We’ll hold spots for your group and confirm by email.';
+      }
+      if (guestsSel) {
+        Array.from(guestsSel.options).forEach((option) => {
+          const privateOnly = isPrivate && option.value !== '2';
+          option.hidden = privateOnly;
+          option.disabled = privateOnly;
+        });
+        if (isPrivate) guestsSel.value = '2';
+        else if (guestsSel.value === '2' && guestsSel.options[0]) guestsSel.value = '1';
+      }
+      selectedSlot = null;
+      if (slotInput) slotInput.value = '';
+      if (selectedDate) loadSlots(selectedDate);
+    }
 
     function fmtMonth(d) {
       return d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' });
@@ -287,7 +332,8 @@ const services = [
       slotsWrap.innerHTML = '<p class="bf-slots__loading"><span class="bf-spinner"></span> Checking availability…</p>';
       try {
         const guests = parseInt(guestsSel ? guestsSel.value : '1',10) || 1;
-        const res = await fetch(`/api/bookings/availability?date=${encodeURIComponent(iso)}`);
+        const service = selectedService();
+        const res = await fetch(`/api/bookings/availability?date=${encodeURIComponent(iso)}&service=${encodeURIComponent(service)}`);
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || 'Failed to load slots');
         renderSlots(data.slots, guests);
@@ -343,10 +389,13 @@ const services = [
       });
     }
 
+    serviceInputs.forEach((input) => input.addEventListener('change', updateServiceUI));
+
     if (calPrev) calPrev.addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth()-1, 1); renderCalendar(); });
     if (calNext) calNext.addEventListener('click', () => { view = new Date(view.getFullYear(), view.getMonth()+1, 1); renderCalendar(); });
 
     renderCalendar();
+    updateServiceUI();
     // Auto-select today if available
     // Wait a tick to allow initial render
     setTimeout(() => {

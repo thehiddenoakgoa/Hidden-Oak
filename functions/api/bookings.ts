@@ -85,9 +85,17 @@ export const onRequestPost: PagesFunction = async (context) => {
   if (!slot || !isValidSlot(slot)) {
     return jsonResponse({ ok: false, error: 'Please select a time slot.' }, 422);
   }
+  const serviceSlots = service === 'private_booking' ? ['16:00'] : ['18:00'];
+  if (!serviceSlots.includes(slot)) {
+    return jsonResponse({ ok: false, error: service === 'private_booking' ? 'Private bookings are available from 4:00 PM to 6:00 PM.' : 'Regular sessions are available from 6:00 PM to 10:00 PM.' }, 422);
+  }
   const guestsNum = guests == null || guests === '' ? 1 : Number(guests);
-  if (!Number.isInteger(guestsNum) || guestsNum < GUESTS_MIN || guestsNum > GUESTS_MAX) {
-    return jsonResponse({ ok: false, error: `Guests must be between ${GUESTS_MIN} and ${GUESTS_MAX}.` }, 422);
+  const maxGuests = service === 'private_booking' ? 2 : GUESTS_MAX;
+  if (!Number.isInteger(guestsNum) || guestsNum < GUESTS_MIN || guestsNum > maxGuests) {
+    return jsonResponse({ ok: false, error: `Guests must be between ${GUESTS_MIN} and ${maxGuests}.` }, 422);
+  }
+  if (service === 'private_booking' && guestsNum !== 2) {
+    return jsonResponse({ ok: false, error: 'Private bookings are for exactly 2 guests.' }, 422);
   }
   if (phone && typeof phone === 'string' && phone.trim().length > 0) {
     // loose phone validation
@@ -98,7 +106,7 @@ export const onRequestPost: PagesFunction = async (context) => {
   }
 
   // Capacity check
-  const capCheck = await isSlotAvailable(e, date, slot, guestsNum);
+  const capCheck = await isSlotAvailable(e, date, slot, guestsNum, service);
   if (!capCheck.ok) {
     return jsonResponse(
       {

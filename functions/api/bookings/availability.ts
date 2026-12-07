@@ -3,7 +3,7 @@
  * Public: returns slots availability for a date (taken/remaining/capacity)
  */
 
-import { isValidDateStr, availabilityForDate, capacityForSlot } from '../../_lib/bookings';
+import { isValidDateStr, availabilityForDate, capacityForSlot, isValidService, PRIVATE_SLOT, type ServiceId } from '../../_lib/bookings';
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -27,11 +27,18 @@ export const onRequestGet: PagesFunction = async (context) => {
   const e = env as Record<string, any>;
   const url = new URL(request.url);
   const date = url.searchParams.get('date');
+  const serviceParam = url.searchParams.get('service');
 
   if (!date || !isValidDateStr(date)) {
     return jsonResponse({ ok: false, error: 'Query param ?date=YYYY-MM-DD is required.' }, 422);
   }
 
-  const slots = await availabilityForDate(e, date);
-  return jsonResponse({ ok: true, date, slots, capacity: capacityForSlot(e) });
+  if (serviceParam && !isValidService(serviceParam)) {
+    return jsonResponse({ ok: false, error: 'Invalid service.' }, 422);
+  }
+
+  const service = serviceParam ? serviceParam as ServiceId : undefined;
+  const slots = await availabilityForDate(e, date, service);
+  const capacitySlot = service === 'private_booking' ? PRIVATE_SLOT : undefined;
+  return jsonResponse({ ok: true, date, slots, capacity: capacityForSlot(e, capacitySlot) });
 };

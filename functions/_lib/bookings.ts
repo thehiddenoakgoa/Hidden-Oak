@@ -9,7 +9,7 @@
  * All helpers are synchronous in shape but async where storage is involved.
  */
 
-export type ServiceId = 'without_ice' | 'contrast_sound';
+export type ServiceId = 'without_ice' | 'contrast_sound' | 'private_booking';
 export type BookingStatus = 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no-show';
 
 export interface Booking {
@@ -46,16 +46,28 @@ export interface CreateBookingInput {
 export const SERVICES: Record<ServiceId, { label: string; price: string; duration: string }> = {
   without_ice: { label: 'Without Ice Bath', price: '₹1,000', duration: '~75 min' },
   contrast_sound: { label: 'Contrast Therapy & Sound Healing', price: '₹1,500', duration: '~90 min' },
+  private_booking: { label: 'Private Booking', price: '₹5,000', duration: '2 hours · 2 people' },
 };
 
-// One shared booking window per day. Existing legacy bookings in the old
-// slots are counted toward this same window in availabilityForDate().
-export const SLOTS = ['18:00'] as const;
+// Regular sessions share the evening window. Private bookings have their own
+// two-hour window and fixed two-person capacity.
+export const PRIVATE_SLOT = '16:00' as const;
+export const PUBLIC_SLOT = '18:00' as const;
+export const SLOTS = [PRIVATE_SLOT, PUBLIC_SLOT] as const;
+const LEGACY_PUBLIC_SLOTS = ['19:30', '21:00', '22:30'] as const;
 export const GUESTS_MIN = 1;
 export const GUESTS_MAX = 6;
 export const DEFAULT_CAPACITY = 25; // guests across the daily booking window
+export const PRIVATE_CAPACITY = 2;
+
+export function slotsForService(service?: ServiceId): readonly string[] {
+  if (service === 'private_booking') return [PRIVATE_SLOT];
+  if (service) return [PUBLIC_SLOT];
+  return SLOTS;
+}
 
 export function slotLabel(slot: string): string {
+  if (slot === PRIVATE_SLOT) return '04:00 PM – 06:00 PM';
   if (slot === '18:00') return '06:00 PM – 10:00 PM';
   // Legacy slot values are formatted manually to avoid UTC→IST double conversion on Workers (UTC).
   const [hStr, mStr] = slot.split(':');
@@ -81,7 +93,7 @@ export function isValidSlot(slot: string): boolean {
 }
 
 export function isValidService(s: string): s is ServiceId {
-  return s === 'without_ice' || s === 'contrast_sound';
+  return s === 'without_ice' || s === 'contrast_sound' || s === 'private_booking';
 }
 
 export function isValidStatus(s: string): s is BookingStatus {
@@ -281,22 +293,26 @@ export async function deleteBooking(env: Env, id: string): Promise<boolean> {
   return true;
 }
 
-export function capacityForSlot(env: Env): number {
+export function capacityForSlot(env: Env, slot?: string): number {
+  if (slot === PRIVATE_SLOT) return PRIVATE_CAPACITY;
   const raw = env.SLOT_CAPACITY || env.BOOKINGS_CAPACITY;
   const n = parseInt(String(raw || ''), 10);
   if (!isNaN(n) && n > 0) return n;
   return DEFAULT_CAPACITY;
 }
 
-export async function availabilityForDate(env: Env, dateStr: string): Promise<Array<{ slot: string; label: string; taken: number; remaining: number; capacity: number; full: boolean }>> {
+export async function availabilityForDate(env: Env, dateStr: string, service?: ServiceId): Promise<Array<{ slot: string; label: string; taken: number; remaining: number; capacity: number; full: boolean }>> {
   const all = await listBookings(env);
-  const capacity = capacityForSlot(env);
+  const slots = slotsForService(service);
   // only count pending/confirmed (cancelled/no-show shouldn't block)
   const blockStatuses: BookingStatus[] = ['pending', 'confirmed'];
-  return SLOTS.map((slot) => {
+  return slots.map((slot) => {
+    const capacity = capacityForSlot(env, slot);
     const taken = all
       .filter((b) => {
-        const sameWindow = SLOTS.length === 1 ? b.date === dateStr : b.date === dateStr && b.slot === slot;
+        const sameWindow = slot === PUBLIC_SLOT
+          ? b.date === dateStr && (b.slot === PUBLIC_SLOT || LEGACY_PUBLIC_SLOTS.includes(b.slot as typeof LEGACY_PUBLIC_SLOTS[number]))
+          : b.date === dateStr && b.slot === slot;
         return sameWindow && blockStatuses.includes(b.status);
       })
       .reduce((sum, b) => sum + (b.guests || 1), 0);
@@ -305,9 +321,9 @@ export async function availabilityForDate(env: Env, dateStr: string): Promise<Ar
   });
 }
 
-export async function isSlotAvailable(env: Env, dateStr: string, slot: string, guests: number): Promise<{ ok: boolean; remaining: number; capacity: number }> {
-  const avail = await availabilityForDate(env, dateStr);
+export async function isSlotAvailable(env: Env, dateStr: string, slot: string, guests: number, service?: ServiceId): Promise<{ ok: boolean; remaining: number; capacity: number }> {
+  const avail = await availabilityForDate(env, dateStr, service);
   const info = avail.find((a) => a.slot === slot);
-  if (!info) return { ok: false, remaining: 0, capacity: capacityForSlot(env) };
+  if (!info) return { ok: false, remaining: 0, capacity: capacityForSlot(env, slot) };
   return { ok: info.remaining >= guests, remaining: info.remaining, capacity: info.capacity };
 }

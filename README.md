@@ -161,7 +161,7 @@ After the first deploy, check:
 - [ ] `/sitemap-index.xml` loads
 - [ ] `/robots.txt` loads
 - [ ] The Cal.com embed loads on `/book` (requires a valid Cal.com event URL)
-- [ ] The `/book` page shows one 6 PM–10 PM booking window with 25-person capacity
+- [ ] The `/book` page shows regular 6 PM–10 PM availability and private 4 PM–6 PM bookings for two
 - [ ] The contact form on `/location` submits successfully (requires Brevo env vars)
 - [ ] Google Maps embed loads on `/location`
 
