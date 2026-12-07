@@ -50,7 +50,7 @@ export interface CreateBookingInput {
 
 // ---- Constants matching the site's offer ---------------------------------
 export const SERVICES: Record<ServiceId, { label: string; price: string; duration: string }> = {
-  without_ice: { label: 'Without Ice Bath', price: '₹1,000', duration: '~75 min' },
+  without_ice: { label: 'Sauna & Ice Bath', price: '₹1,200', duration: '~75 min' },
   contrast_sound: { label: 'Contrast Therapy & Sound Healing', price: '₹1,500', duration: '~90 min' },
   private_booking: { label: 'Private Booking — 2 People', price: '₹5,000', duration: '2 hours · 2 people' },
   private_booking_2: { label: 'Private Booking — 2 People', price: '₹5,000', duration: '2 hours · 2 people' },

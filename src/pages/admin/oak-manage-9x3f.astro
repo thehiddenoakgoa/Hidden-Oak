@@ -67,7 +67,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
             </select>
             <select id="f-service" aria-label="Filter by service">
               <option value="all">All services</option>
-              <option value="without_ice">Without Ice Bath</option>
+              <option value="without_ice">Sauna &amp; Ice Bath</option>
               <option value="contrast_sound">Contrast + Sound</option>
               <option value="private_booking_2">Private Booking · 2 People</option>
               <option value="private_booking_10">Private Booking · 10 People</option>
@@ -519,7 +519,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       const upcoming = allBookings.filter(b=> b.date >= today && !['cancelled','completed'].includes(b.status)).length;
       const pending = allBookings.filter(b=>b.status==='pending').length;
       const confirmed = allBookings.filter(b=>b.status==='confirmed').length;
-      const priceMap = { without_ice:1000, contrast_sound:1500, private_booking:5000, private_booking_2:5000, private_booking_10:20000, private_booking_15:30000 };
+      const priceMap = { without_ice:1200, contrast_sound:1500, private_booking:5000, private_booking_2:5000, private_booking_10:20000, private_booking_15:30000 };
       const revenue = allBookings.filter(b=>['pending','confirmed'].includes(b.status)).reduce((s,b)=> s + (priceMap[b.service]||0)*(b.guests||1),0);
       stats = { total: allBookings.length, pending, confirmed, cancelled: allBookings.filter(b=>b.status==='cancelled').length, completed: allBookings.filter(b=>b.status==='completed').length, today: allBookings.filter(b=>b.date===today).length, upcoming, revenue_pending: revenue };
       renderStats();

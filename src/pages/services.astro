@@ -9,25 +9,25 @@ import CTAButton from '../components/CTAButton.astro';
 
 const sessions = [
   {
-    name: 'Without Ice Bath',
+    name: 'Sauna & Ice Bath',
     badge: 'Base session',
     duration: '~75 min',
     icon: 'flame' as const,
     includes: [
       'Sauna & steam room',
       'Two or three heat rounds',
-      'Shower access throughout',
+      'Ice bath, shower access throughout',
       'Rest area with tea',
     ],
-    note: 'The full banya experience, without the cold plunge.',
+    note: 'The full banya experience with heat, steam, and cold plunge.',
   },
   {
-    name: 'With Ice Bath',
+    name: 'Contrast Therapy & Sound Healing',
     badge: 'Most popular',
     duration: '~90 min',
     icon: 'snowflake' as const,
     includes: [
-      'Everything in the base session',
+      'Everything in the Sauna & Ice Bath session',
       'Cold plunge between rounds',
       'Guided first plunge (if you want it)',
       'Contrast therapy cycle',
@@ -52,7 +52,7 @@ const faqs = [
   },
   {
     q: 'Can beginners do the ice bath?',
-    a: 'Yes — most first-timers are surprised by how manageable it is. The ice bath is an optional add-on, never required, and you don’t have to commit to it in advance. When you’re warmed up and ready, we’ll talk you through the first plunge: how to breathe, how to get in, and roughly how long to stay (for a beginner, that’s often just 30 seconds to a minute). You can get out whenever you like.',
+    a: 'Yes — most first-timers are surprised by how manageable it is. When you’re warmed up and ready, we’ll talk you through the first plunge: how to breathe, how to get in, and roughly how long to stay (for a beginner, that’s often just 30 seconds to a minute). You can get out whenever you like.',
   },
   {
     q: 'How long should I stay?',
@@ -231,7 +231,7 @@ const faqs = [
         <p class="eyebrow">Two ways to visit</p>
         <h2>Choose your session</h2>
         <p class="lede">
-          Both include the full sauna and steam experience. The only difference is the ice bath.
+          Sauna & Ice Bath is the complete heat-and-cold cycle. Contrast Therapy & Sound Healing adds guided contrast rounds and sound healing for a deeper reset.
         </p>
       </div>
 

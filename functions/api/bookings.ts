@@ -301,7 +301,7 @@ export const onRequestGet: PagesFunction = async (context) => {
     upcoming: bookings.filter((b) => b.date >= todayIST && b.status !== 'cancelled' && b.status !== 'completed').length,
     // revenue estimate: sum of pending+confirmed * price (cash on arrival)
     revenue_pending: (() => {
-      const priceMap: Record<string, number> = { without_ice: 1000, contrast_sound: 1500 };
+      const priceMap: Record<string, number> = { without_ice: 1200, contrast_sound: 1500, private_booking: 5000, private_booking_2: 5000, private_booking_10: 20000, private_booking_15: 30000 };
       return bookings
         .filter((b) => b.status === 'pending' || b.status === 'confirmed')
         .reduce((sum, b) => sum + (priceMap[b.service] || 0) * (b.guests || 1), 0);
